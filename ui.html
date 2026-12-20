@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mndlstudio v2.1</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161921;
+      --panel-2: #1f242f;
+      --border: #2b3240;
+      --text: #e8ecf3;
+      --muted: #98a2b3;
+      --accent: #4f8cff;
+      --accent-hover: #679cff;
+      --danger: #ff5d5d;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 54px;
+      padding: 0 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .badge.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .mode-switch {
+      display: flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 9px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+    .header-actions { display: flex; align-items: center; gap: 7px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; font-size: 12px; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.small { padding: 4px 7px; font-size: 11px; }
+    main {
+      flex: 1; display: grid; grid-template-columns: 1fr 350px; min-height: 0;
+    }
+    .workspace {
+      display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px; gap: 12px;
+    }
+    .stage-box {
+      flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    .stage {
+      position: relative; width: 100%; max-width: 920px; aspect-ratio: 16 / 9;
+      background: #07080a; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .slot {
+      position: absolute; border: 1px dashed rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.02); display: flex; align-items: center;
+      justify-content: center; overflow: hidden; cursor: pointer;
+    }
+    .slot.active { border: 2px solid var(--accent); z-index: 2; }
+    .slot video, .slot img, .preview-media { width: 100%; height: 100%; object-fit: cover; }
+    .slot-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 10px; }
+    .slot-label {
+      position: absolute; left: 8px; bottom: 8px; font-size: 11px; padding: 2px 7px;
+      border-radius: 6px; background: rgba(0,0,0,0.68); color: #fff; max-width: calc(100% - 16px);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #maskSvgOverlay {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none;
+    }
+    #maskSvgOverlay.drawing { pointer-events: auto; cursor: crosshair; }
+    .timeline-strip {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tl-head {
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted);
+    }
+    .tl-list {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; min-height: 76px;
+    }
+    .tl-card {
+      flex: 0 0 185px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+    }
+    .tl-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .tl-title {
+      font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tl-meta { font-size: 11px; color: var(--muted); }
+    .tl-actions { display: flex; gap: 4px; margin-top: auto; }
+    aside {
+      background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+    .tab {
+      border: none; border-radius: 0; background: transparent; color: var(--muted);
+      padding: 11px 4px; font-size: 12px; font-weight: 600; border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); background: rgba(79,140,255,0.08); }
+    .panel-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .section { display: none; flex-direction: column; gap: 12px; }
+    .section.active { display: flex; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    select, input[type="text"], input[type="number"], input[type="range"] {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 7px 9px; font-size: 12px;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 12px; line-height: 1.45; color: var(--muted);
+    }
+    .card strong { color: var(--text); }
+    #statusBar {
+      position: fixed; left: 16px; right: 16px; bottom: 14px; padding: 10px 14px;
+      border-radius: 9px; background: #1f242e; border: 1px solid var(--border);
+      font-size: 12px; display: none; z-index: 99; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    #statusBar.show { display: block; }
+    #statusBar.error { border-color: var(--danger); color: #ffd4d4; background: #36191b; }
+    #statusBar.ok { border-color: var(--ok); color: #d1fae5; background: #142c24; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>mndlstudio</span>
+      <span class="badge" id="verBadge">v2.1</span>
+      <span class="badge" id="ffmpegBadge">FFmpeg: cek...</span>
+      <span class="badge" id="pilBadge">Mask PNG: cek...</span>
+    </div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="modeTimelineBtn" onclick="setMode('timeline')">Timeline (Berurutan)</button>
+      <button class="mode-btn" id="modeGridBtn" onclick="setMode('grid')">Grid (Split Screen)</button>
+    </div>
+    <div class="header-actions">
+      <button onclick="addFootage()">+ Upload Footage</button>
+      <button onclick="pickAudio()">+ Musik</button>
+      <button onclick="openErrorLog()">Log</button>
+      <button class="primary" onclick="exportVideo()">Export MP4</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <div class="stage-box">
+        <div class="stage" id="stage"></div>
+      </div>
+
+      <div class="timeline-strip" id="timelineStrip">
+        <div class="tl-head">
+          <strong id="tlSummary">Timeline: 0 klip</strong>
+          <div class="row" style="flex:0 0 auto;">
+            <button class="small" onclick="addFootage()">+ Tambah Klip</button>
+            <button class="small" onclick="togglePlay(true)">Play</button>
+            <button class="small" onclick="togglePlay(false)">Pause</button>
+          </div>
+        </div>
+        <div class="tl-list" id="tlList"></div>
+      </div>
+
+      <div class="timeline-strip" id="gridBar" style="display:none;">
+        <div class="tl-head">
+          <span id="audioStatusGrid">Audio: belum dipilih</span>
+          <div class="row" style="flex:0 0 auto;">
+            <button class="small" onclick="togglePlay(true)">Play Semua</button>
+            <button class="small" onclick="togglePlay(false)">Pause</button>
+            <button class="small" onclick="clearActiveSlot()">Hapus Slot Aktif</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('main', this)">Utama</button>
+        <button class="tab" onclick="switchTab('fx', this)">Efek</button>
+        <button class="tab" onclick="switchTab('mask', this)">Masking</button>
+        <button class="tab" onclick="switchTab('text', this)">Teks</button>
+      </div>
+      <div class="panel-body">
+        <div class="section active" id="tab-main">
+          <!-- Pengaturan khusus Timeline -->
+          <div id="timelineControls" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="card">
+              <strong>Mode Timeline (Tanpa Grid):</strong><br />
+              Tambahkan beberapa footage sekaligus, urutkan, atur trim/efek per klip, lalu pilih transisi antar-klip.
+            </div>
+            <label>
+              Transisi Antar-Klip
+              <select id="transitionSelect"></select>
+            </label>
+            <label>
+              Durasi Transisi (dtk): <span id="transDurLbl">0.60</span>
+              <input id="transDurInput" type="range" min="0.2" max="2.0" step="0.1" value="0.6" oninput="document.getElementById('transDurLbl').textContent=parseFloat(this.value).toFixed(2)" />
+            </label>
+            <div class="card" id="clipEditorCard">
+              <strong>Pengaturan Klip Terpilih:</strong><br />
+              Belum ada klip dipilih.
+            </div>
+            <div id="clipEditorFields" style="display:none; flex-direction:column; gap:8px;">
+              <div class="row">
+                <label>Mulai Trim (dtk)
+                  <input id="clipTrim" type="number" min="0" step="0.5" value="0" onchange="saveClipFields()" />
+                </label>
+                <label>Durasi Klip (dtk)
+                  <input id="clipDur" type="number" min="1" max="120" step="0.5" value="4" onchange="saveClipFields()" />
+                </label>
+              </div>
+              <label>Speed Klip: <span id="clipSpeedLbl">1.00x</span>
+                <input id="clipSpeed" type="range" min="0.25" max="3" step="0.05" value="1" oninput="saveClipFields()" />
+              </label>
+              <label>Color Look Klip Ini
+                <select id="clipLook" onchange="saveClipFields()"></select>
+              </label>
+              <label>Teks Klip Ini (Opsional)
+                <input id="clipText" type="text" placeholder="Contoh: Hari Pertama" oninput="saveClipFields()" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Pengaturan khusus Grid -->
+          <div id="gridControls" style="display:none; flex-direction:column; gap:10px;">
+            <label>Preset Layout Grid
+              <select id="presetSelect" onchange="changePreset()"></select>
+            </label>
+            <div class="row">
+              <label>Durasi Scene (dtk)
+                <input id="gridDuration" type="number" min="1" max="120" step="0.5" value="6" />
+              </label>
+              <label>Jarak Border (px)
+                <input id="gridGap" type="number" min="0" max="24" step="2" value="4" />
+              </label>
+            </div>
+            <label>Speed Semua Slot: <span id="gridSpeedLbl">1.00x</span>
+              <input id="gridSpeed" type="range" min="0.25" max="3" step="0.05" value="1" oninput="document.getElementById('gridSpeedLbl').textContent=parseFloat(this.value).toFixed(2)+'x'" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label>FPS Output
+              <select id="fpsSelect">
+                <option value="24">24</option>
+                <option value="25">25</option>
+                <option value="30" selected>30</option>
+                <option value="50">50</option>
+                <option value="60">60</option>
+              </select>
+            </label>
+            <label>Audio Musik
+              <input id="audioNameInput" type="text" value="Belum dipilih" readonly />
+            </label>
+          </div>
+        </div>
+
+        <div class="section" id="tab-fx">
+          <label>Color Look Global (Berlaku ke hasil akhir)
+            <select id="globalLookSelect"></select>
+          </label>
+          <div class="card">
+            Hasil render menggunakan <strong>H.264 (yuv420p) + faststart</strong> agar ringan saat diimpor ke Premiere Pro tanpa transcode ulang.
+          </div>
+        </div>
+
+        <div class="section" id="tab-mask">
+          <label>Mode Masking (Ter-render ke MP4)
+            <select id="maskModeSelect" onchange="onMaskModeChange()"></select>
+          </label>
+          <label>Feather / Kehalusan Tepi (px): <span id="featherLbl">18</span>
+            <input id="featherInput" type="range" min="0" max="50" step="2" value="18" oninput="document.getElementById('featherLbl').textContent=this.value" />
+          </label>
+          <div id="penControls" style="display:none; flex-direction:column; gap:8px;">
+            <div class="card">
+              <strong>Mode Pen Tool Manual:</strong><br />
+              Klik beberapa titik langsung di kanvas preview untuk membentuk area poligon yang terlihat (minimal 3 titik).
+            </div>
+            <div class="row">
+              <button onclick="undoMaskPoint()">Undo Titik</button>
+              <button onclick="clearMaskPoints()">Reset Titik</button>
+            </div>
+            <span style="font-size:12px;color:var(--muted);" id="penPointCount">Titik: 0</span>
+          </div>
+        </div>
+
+        <div class="section" id="tab-text">
+          <label>Teks Overlay Global (Atas, Opsional)
+            <input id="globalTextInput" type="text" placeholder="Contoh: EJAVEC Highlight" />
+          </label>
+          <div class="card">
+            Di mode <strong>Timeline</strong>, Anda juga bisa mengisi teks berbeda untuk tiap klip langsung di tab <strong>Utama</strong>.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="statusBar"></div>
+
+  <script>
+    const state = {
+      mode: "timeline",
+      presets: { single: { label: "1 Frame Penuh", slots: [{ x: 0, y: 0, w: 1, h: 1 }] } },
+      transitions: {},
+      colorLooks: {},
+      maskModes: {},
+      presetId: "asym_3",
+      activeSlot: 0,
+      slots: [],
+      clips: [],
+      activeClip: 0,
+      audio: null,
+      maskPoints: []
+    };
+
+    let statusTimer = null;
+    function showStatus(msg, type = "ok") {
+      const bar = document.getElementById("statusBar");
+      bar.textContent = msg;
+      bar.className = "show " + (type === "error" ? "error" : "ok");
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => { bar.className = ""; }, 4500);
+    }
+
+    function apiReady() { return window.pywebview && window.pywebview.api; }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".section").forEach(el => el.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + name).classList.add("active");
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById("modeTimelineBtn").classList.toggle("active", mode === "timeline");
+      document.getElementById("modeGridBtn").classList.toggle("active", mode === "grid");
+      document.getElementById("timelineStrip").style.display = mode === "timeline" ? "flex" : "none";
+      document.getElementById("gridBar").style.display = mode === "grid" ? "flex" : "none";
+      document.getElementById("timelineControls").style.display = mode === "timeline" ? "flex" : "none";
+      document.getElementById("gridControls").style.display = mode === "grid" ? "flex" : "none";
+      renderStage();
+      renderTimeline();
+    }
+
+    function fillSelect(id, obj, selected) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = "";
+      Object.entries(obj).forEach(([k, v]) => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = typeof v === "string" ? v : v.label;
+        sel.appendChild(opt);
+      });
+      if (selected && obj[selected]) sel.value = selected;
+    }
+
+    function changePreset() {
+      state.presetId = document.getElementById("presetSelect").value;
+      state.activeSlot = 0;
+      renderStage();
+    }
+
+    function onMaskModeChange() {
+      const mode = document.getElementById("maskModeSelect").value;
+      document.getElementById("penControls").style.display = mode === "pen_manual" ? "flex" : "none";
+      renderMaskOverlay();
+    }
+
+    function undoMaskPoint() {
+      state.maskPoints.pop();
+      renderMaskOverlay();
+    }
+
+    function clearMaskPoints() {
+      state.maskPoints = [];
+      renderMaskOverlay();
+    }
+
+    function renderMaskOverlay() {
+      const stage = document.getElementById("stage");
+      let svg = document.getElementById("maskSvgOverlay");
+      if (!svg) {
+        svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("id", "maskSvgOverlay");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.onclick = (e) => {
+          if (document.getElementById("maskModeSelect").value !== "pen_manual") return;
+          const rect = svg.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width;
+          const y = (e.clientY - rect.top) / rect.height;
+          state.maskPoints.push({ x, y });
+          renderMaskOverlay();
+        };
+        stage.appendChild(svg);
+      }
+      const mode = document.getElementById("maskModeSelect").value;
+      svg.classList.toggle("drawing", mode === "pen_manual");
+      svg.innerHTML = "";
+      document.getElementById("penPointCount").textContent = "Titik: " + state.maskPoints.length;
+      if (mode === "pen_manual" && state.maskPoints.length > 0) {
+        const ptsStr = state.maskPoints.map(p => `${p.x * 100},${p.y * 100}`).join(" ");
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        poly.setAttribute("points", ptsStr);
+        poly.setAttribute("fill", "rgba(79,140,255,0.22)");
+        poly.setAttribute("stroke", "#4f8cff");
+        poly.setAttribute("stroke-width", "0.6");
+        svg.appendChild(poly);
+        state.maskPoints.forEach(p => {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", String(p.x * 100));
+          c.setAttribute("cy", String(p.y * 100));
+          c.setAttribute("r", "1.1");
+          c.setAttribute("fill", "#fff");
+          svg.appendChild(c);
+        });
+      }
+    }
+
+    function renderStage() {
+      const stage = document.getElementById("stage");
+      stage.innerHTML = "";
+
+      if (state.mode === "timeline") {
+        const clip = state.clips[state.activeClip];
+        const wrap = document.createElement("div");
+        wrap.className = "slot active";
+        wrap.style.cssText = "left:0;top:0;width:100%;height:100%;";
+        if (clip) {
+          const media = document.createElement(clip.kind === "image" ? "img" : "video");
+          media.src = clip.url;
+          media.className = "preview-media";
+          if (clip.kind !== "image") {
+            media.muted = true; media.loop = true; media.playsInline = true; media.preload = "metadata";
+          }
+          wrap.appendChild(media);
+          const lbl = document.createElement("div");
+          lbl.className = "slot-label";
+          lbl.textContent = `Klip ${state.activeClip + 1}: ${clip.name} (${clip.duration}s)`;
+          wrap.appendChild(lbl);
+        } else {
+          wrap.innerHTML = `<div class="slot-empty"><strong>Mode Timeline (Tanpa Grid)</strong><br />Klik di sini untuk upload footage (bisa pilih banyak sekaligus)</div>`;
+          wrap.onclick = () => addFootage();
+        }
+        stage.appendChild(wrap);
+      } else {
+        const layout = state.presets[state.presetId] || state.presets.single;
+        layout.slots.forEach((box, idx) => {
+          const el = document.createElement("div");
+          el.className = "slot" + (idx === state.activeSlot ? " active" : "");
+          el.style.left = (box.x * 100) + "%";
+          el.style.top = (box.y * 100) + "%";
+          el.style.width = (box.w * 100) + "%";
+          el.style.height = (box.h * 100) + "%";
+          const item = state.slots[idx];
+          if (item) {
+            const media = document.createElement(item.kind === "image" ? "img" : "video");
+            media.src = item.url;
+            if (item.kind !== "image") {
+              media.muted = true; media.loop = true; media.playsInline = true; media.preload = "metadata";
+            }
+            el.appendChild(media);
+            const lbl = document.createElement("div");
+            lbl.className = "slot-label";
+            lbl.textContent = `Slot ${idx + 1}: ${item.name}`;
+            el.appendChild(lbl);
+          } else {
+            el.innerHTML = `<div class="slot-empty"><strong>Slot ${idx + 1}</strong><br />Klik untuk upload footage</div>`;
+          }
+          el.onclick = () => {
+            state.activeSlot = idx;
+            renderStage();
+            if (!state.slots[idx]) addFootage();
+          };
+          el.ondblclick = () => { state.activeSlot = idx; addFootage(); };
+          stage.appendChild(el);
+        });
+      }
+      renderMaskOverlay();
+    }
+
+    function renderTimeline() {
+      const list = document.getElementById("tlList");
+      list.innerHTML = "";
+      const total = state.clips.reduce((acc, c) => acc + parseFloat(c.duration || 4), 0);
+      document.getElementById("tlSummary").textContent = `Timeline: ${state.clips.length} klip (est. ${total.toFixed(1)} dtk)`;
+
+      state.clips.forEach((clip, idx) => {
+        const card = document.createElement("div");
+        card.className = "tl-card" + (idx === state.activeClip ? " active" : "");
+        card.innerHTML = `
+          <div class="tl-title">${idx + 1}. ${clip.name}</div>
+          <div class="tl-meta">Dur: ${clip.duration}s | ${Number(clip.speed).toFixed(2)}x</div>
+          <div class="tl-actions">
+            <button class="small" onclick="event.stopPropagation();moveClip(${idx}, -1)">◀</button>
+            <button class="small" onclick="event.stopPropagation();moveClip(${idx}, 1)">▶</button>
+            <button class="small" onclick="event.stopPropagation();removeClip(${idx})">Hapus</button>
+          </div>
+        `;
+        card.onclick = () => {
+          state.activeClip = idx;
+          renderTimeline();
+          renderStage();
+          syncClipEditor();
+        };
+        list.appendChild(card);
+      });
+      syncClipEditor();
+    }
+
+    function syncClipEditor() {
+      const clip = state.clips[state.activeClip];
+      const fields = document.getElementById("clipEditorFields");
+      const info = document.getElementById("clipEditorCard");
+      if (!clip) {
+        fields.style.display = "none";
+        info.innerHTML = "<strong>Pengaturan Klip Terpilih:</strong><br />Belum ada klip di Timeline.";
+        return;
+      }
+      fields.style.display = "flex";
+      info.innerHTML = `<strong>Klip ${state.activeClip + 1}:</strong> ${clip.name}`;
+      document.getElementById("clipTrim").value = clip.trim_start;
+      document.getElementById("clipDur").value = clip.duration;
+      document.getElementById("clipSpeed").value = clip.speed;
+      document.getElementById("clipSpeedLbl").textContent = Number(clip.speed).toFixed(2) + "x";
+      document.getElementById("clipLook").value = clip.color_look || "none";
+      document.getElementById("clipText").value = clip.text || "";
+    }
+
+    function saveClipFields() {
+      const clip = state.clips[state.activeClip];
+      if (!clip) return;
+      clip.trim_start = Math.max(0, parseFloat(document.getElementById("clipTrim").value || "0"));
+      clip.duration = Math.max(1, parseFloat(document.getElementById("clipDur").value || "4"));
+      clip.speed = Math.max(0.25, parseFloat(document.getElementById("clipSpeed").value || "1"));
+      clip.color_look = document.getElementById("clipLook").value;
+      clip.text = document.getElementById("clipText").value;
+      document.getElementById("clipSpeedLbl").textContent = clip.speed.toFixed(2) + "x";
+      renderTimeline();
+    }
+
+    function moveClip(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.clips.length) return;
+      const tmp = state.clips[idx];
+      state.clips[idx] = state.clips[target];
+      state.clips[target] = tmp;
+      state.activeClip = target;
+      renderTimeline();
+      renderStage();
+    }
+
+    function removeClip(idx) {
+      state.clips.splice(idx, 1);
+      if (state.activeClip >= state.clips.length) state.activeClip = Math.max(0, state.clips.length - 1);
+      renderTimeline();
+      renderStage();
+    }
+
+    async function addFootage() {
+      if (!apiReady()) { showStatus("Koneksi backend belum siap.", "error"); return; }
+      try {
+        const allowMulti = state.mode === "timeline";
+        const res = await window.pywebview.api.pick_clip(allowMulti);
+        if (!res.ok) { showStatus("Gagal upload footage: " + (res.error || ""), "error"); return; }
+        if (res.cancelled || !res.items || !res.items.length) return;
+
+        if (state.mode === "timeline") {
+          res.items.forEach(item => {
+            const defaultDur = item.duration && item.duration > 1 ? Math.min(item.duration, 5.0) : 4.0;
+            state.clips.push({
+              ...item,
+              trim_start: 0,
+              duration: Number(defaultDur.toFixed(1)),
+              speed: 1.0,
+              color_look: "none",
+              text: ""
+            });
+          });
+          state.activeClip = state.clips.length - 1;
+          renderTimeline();
+          renderStage();
+          showStatus(`${res.items.length} footage ditambahkan ke Timeline.`, "ok");
+        } else {
+          state.slots[state.activeSlot] = res.items[0];
+          renderStage();
+          showStatus(`Footage masuk ke Slot ${state.activeSlot + 1}: ${res.items[0].name}`, "ok");
+        }
+      } catch (err) {
+        showStatus("Error upload: " + err, "error");
+      }
+    }
+
+    async function pickAudio() {
+      if (!apiReady()) return;
+      const res = await window.pywebview.api.pick_audio();
+      if (!res.ok) { showStatus("Gagal memilih audio: " + res.error, "error"); return; }
+      if (res.cancelled || !res.item) return;
+      state.audio = res.item;
+      document.getElementById("audioNameInput").value = res.item.name;
+      document.getElementById("audioStatusGrid").textContent = "Audio: " + res.item.name;
+      showStatus("Musik dipilih: " + res.item.name, "ok");
+    }
+
+    function clearActiveSlot() {
+      state.slots[state.activeSlot] = null;
+      renderStage();
+    }
+
+    function togglePlay(play) {
+      document.querySelectorAll("#stage video").forEach(v => {
+        if (play) v.play().catch(() => {});
+        else v.pause();
+      });
+    }
+
+    async function exportVideo() {
+      if (!apiReady()) return;
+      if (state.mode === "timeline" && state.clips.length === 0) {
+        showStatus("Tambahkan minimal 1 footage ke Timeline.", "error");
+        return;
+      }
+      if (state.mode === "grid") {
+        const layout = state.presets[state.presetId];
+        if (!layout.slots.some((_, i) => Boolean(state.slots[i]))) {
+          showStatus("Isi minimal 1 slot grid terlebih dahulu.", "error");
+          return;
+        }
+      }
+      const saveRes = await window.pywebview.api.pick_export_path(
+        state.mode === "timeline" ? "mndlstudio_sequence.mp4" : "mndlstudio_grid.mp4"
+      );
+      if (!saveRes.ok) { showStatus("Gagal memilih lokasi export: " + saveRes.error, "error"); return; }
+      if (saveRes.cancelled || !saveRes.path) return;
+
+      showStatus("Sedang merender MP4 H.264... mohon tunggu.", "ok");
+      const basePayload = {
+        mode: state.mode,
+        output_path: saveRes.path,
+        width: 1920,
+        height: 1080,
+        fps: parseInt(document.getElementById("fpsSelect").value, 10),
+        color_look: document.getElementById("globalLookSelect").value,
+        overlay_text: document.getElementById("globalTextInput").value.trim(),
+        mask_mode: document.getElementById("maskModeSelect").value,
+        mask_feather: parseInt(document.getElementById("featherInput").value, 10),
+        polygon_points: state.maskPoints,
+        audio_id: state.audio ? state.audio.id : ""
+      };
+
+      if (state.mode === "timeline") {
+        basePayload.transition = document.getElementById("transitionSelect").value;
+        basePayload.transition_duration = parseFloat(document.getElementById("transDurInput").value || "0.6");
+        basePayload.clips = state.clips.map(c => ({
+          media_id: c.id,
+          kind: c.kind,
+          trim_start: c.trim_start,
+          duration: c.duration,
+          speed: c.speed,
+          color_look: c.color_look,
+          text: c.text
+        }));
+      } else {
+        const layout = state.presets[state.presetId];
+        basePayload.preset = state.presetId;
+        basePayload.duration = parseFloat(document.getElementById("gridDuration").value || "6");
+        basePayload.grid_gap = parseInt(document.getElementById("gridGap").value || "0", 10);
+        basePayload.speed = parseFloat(document.getElementById("gridSpeed").value || "1");
+        basePayload.slots = layout.slots.map((_, i) => state.slots[i] ? {
+          media_id: state.slots[i].id,
+          kind: state.slots[i].kind
+        } : null);
+      }
+
+      const res = await window.pywebview.api.export_scene(basePayload);
+      if (!res.ok) { showStatus(res.error || "Render gagal.", "error"); return; }
+      showStatus("Export selesai: " + res.path, "ok");
+    }
+
+    async function openErrorLog() {
+      if (apiReady()) await window.pywebview.api.open_error_log();
+    }
+
+    async function initApp() {
+      if (!apiReady()) return;
+      const env = await window.pywebview.api.get_env_status();
+      state.presets = env.presets || state.presets;
+      state.transitions = env.transitions || {};
+      state.colorLooks = env.color_looks || {};
+      state.maskModes = env.mask_modes || {};
+
+      fillSelect("presetSelect", state.presets, state.presetId);
+      fillSelect("transitionSelect", state.transitions, "fade");
+      fillSelect("globalLookSelect", state.colorLooks, "none");
+      fillSelect("clipLook", state.colorLooks, "none");
+      fillSelect("maskModeSelect", state.maskModes, "none");
+
+      const ff = document.getElementById("ffmpegBadge");
+      ff.textContent = env.ffmpeg ? "FFmpeg: Siap" : "FFmpeg: Tidak ada";
+      ff.className = "badge " + (env.ffmpeg ? "ok" : "warn");
+
+      const pl = document.getElementById("pilBadge");
+      pl.textContent = env.pillow ? "Mask PNG: Siap" : "Mask PNG: Off";
+      pl.className = "badge " + (env.pillow ? "ok" : "warn");
+
+      document.getElementById("verBadge").textContent = "v" + (env.version || "2.1");
+      renderStage();
+      renderTimeline();
+    }
+
+    window.addEventListener("pywebviewready", initApp);
+    if (apiReady()) initApp();
+  </script>
+</body>
+</html>
